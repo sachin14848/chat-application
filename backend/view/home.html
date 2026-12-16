@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Chat</title>
+</head>
+<body>
+
+    <input id="msg" placeholder="Enter the message">
+    <button onclick="send()">Send</button>
+
+    <ul id="messages"></ul>
+
+    <script>
+        const socket = new WebSocket("ws://localhost:4000");
+
+        socket.onopen = () => {
+            console.log("WebSocket connected!");
+        };
+
+        socket.onmessage = (event) => {
+            getMessage(event.data);
+        };
+
+        socket.onclose = () => {
+            console.log("WebSocket disconnected");
+        };
+
+        socket.onerror = (error) => {
+            console.log("WebSocket error:", error);
+        };
+
+        function getMessage(message) {
+            const ul = document.getElementById("messages");
+
+            const li = document.createElement("li");
+            li.textContent = message;
+
+            ul.appendChild(li);
+        }
+
+        function send() {
+            const input = document.getElementById("msg");
+            const text = input.value.trim();
+
+            if (!text) return;
+
+            if (socket.readyState === WebSocket.OPEN) {
+                socket.send(text);
+                input.value = "";
+            } else {
+                console.log("WebSocket is not connected");
+            }
+        }
+    </script>
+
+</body>
+</html>
