@@ -1,4 +1,4 @@
-const UserModel = require("../models/User");
+const UserModel = require("../models/user-model");
 const { sendError, sendSuccess } = require("../utils/response");
 const { compare, getHash } = require("../utils/bcrypt");
 const { generateToken, verifyToken } = require("../utils/jwt");
