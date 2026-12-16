@@ -183,4 +183,5 @@ const getConversations = async (req, res) => {
 module.exports = {
   sendMessage,
   getMessages,
+  getConversations
 };

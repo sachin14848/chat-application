@@ -3,26 +3,33 @@ const { sendError, sendSuccess } = require("../utils/response");
 const { compare, getHash } = require("../utils/bcrypt");
 const { generateToken, verifyToken } = require("../utils/jwt");
 const { Op } = require("sequelize");
-const db = require('../utils/db-connection');
+const db = require("../utils/db-connection");
 
 const createUser = async (req, res) => {
-    const transaction = await db.transaction();
+  const transaction = await db.transaction();
   try {
     const { name, email, password, phone } = req.body;
-    const existUser = await UserModel.findOne(
-      { attributes: ["id"] },
-      { where: { [Op.or]: [email, phone] }, transaction },
-    );
+    console.log(email);
+    const existUser = await UserModel.findOne({
+      attributes: ["id", "email"],
+      where: { [Op.or]: [{ email }, { phone }] },
+      transaction,
+    });
     if (existUser) {
+      console.log("Email", existUser.email);
+      transaction.rollback();
       return sendError(res, { message: "email or phone already exist" }, 409);
     }
     const hashPassword = await getHash(password);
-    const user = await UserModel.create({
-      name,
-      email,
-      phone,
-      password: hashPassword,
-    }, {transaction});
+    const user = await UserModel.create(
+      {
+        name,
+        email,
+        phone,
+        password: hashPassword,
+      },
+      { transaction },
+    );
     transaction.commit();
     return sendSuccess(res, { id: user.id }, "User create Successful!", 201);
   } catch (error) {
