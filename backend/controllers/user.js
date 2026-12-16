@@ -1,0 +1,71 @@
+const UserModel = require("../models/User");
+const { sendError, sendSuccess } = require("../utils/response");
+const { compare, getHash } = require("../utils/bcrypt");
+const { generateToken, verifyToken } = require("../utils/jwt");
+const { Op } = require("sequelize");
+const db = require('../utils/db-connection');
+
+const createUser = async (req, res) => {
+    const transaction = await db.transaction();
+  try {
+    const { name, email, password, phone } = req.body;
+    const existUser = await UserModel.findOne(
+      { attributes: ["id"] },
+      { where: { [Op.or]: [email, phone] }, transaction },
+    );
+    if (existUser) {
+      return sendError(res, { message: "email or phone already exist" }, 409);
+    }
+    const hashPassword = await getHash(password);
+    const user = await UserModel.create({
+      name,
+      email,
+      phone,
+      password: hashPassword,
+    }, {transaction});
+    transaction.commit();
+    return sendSuccess(res, { id: user.id }, "User create Successful!", 201);
+  } catch (error) {
+    transaction.rollback();
+    return sendError(res, { message: error.message });
+  }
+};
+
+const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await UserModel.findOne(
+      { attributes: ["id", "password", "name"] },
+      { where: { email } },
+    );
+    if (!user) {
+      return sendError(res, { message: "User not found with email" }, 404);
+    }
+    const isPasswordMatch = await compare(password, user.password);
+    if (!isPasswordMatch) {
+      return sendError(res, { message: "Email and password not match!" }, 400);
+    }
+    const payload = {
+      userId: user.id,
+      name: user.name,
+    };
+    const token = generateToken(payload);
+    return sendSuccess(res, { token }, "Login Successful!");
+  } catch (error) {
+    return sendError(res, { message: error.message });
+  }
+};
+
+const updateUser = (req, res) => {};
+
+const getAllUser = (req, res) => {};
+
+const getUserByEmailId = (req, res) => {};
+
+module.exports = {
+  createUser,
+  updateUser,
+  getAllUser,
+  getUserByEmailId,
+  login,
+};

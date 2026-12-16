@@ -7,8 +7,6 @@ const username = process.env.DB_USERNAME;
 const password = process.env.DB_PASSWORD;
 const database = process.env.DB_DATABASE;
 
-console.log(password)
-
 const sequelize = new Sequelize(database, username, password, {
   host,
   port,
