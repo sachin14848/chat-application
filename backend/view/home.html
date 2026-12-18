@@ -1,19 +1,36 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WebSocket Chat</title>
-</head>
-<body>
-
-    <input id="msg" placeholder="Enter the message">
+  </head>
+  <body>
+    <input id="msg" placeholder="Enter the message" />
     <button onclick="send()">Send</button>
 
     <ul id="messages"></ul>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script>
-        const socket = new WebSocket("ws://localhost:4000");
+      const socket = io("ws://localhost:4000");
+      const getMessage = (message) => {
+        const ul = document.getElementById("messages");
+        const li = document.createElement("li");
+        li.textContent = message;
+        ul.appendChild(li);
+      };
+      socket.on("chat-message", (message) => {
+        getMessage(message);
+      });
+      function send() {
+        const message = document.getElementById("msg").value;
+        socket.emit("chat-message", message);
+      }
+    </script>
+
+    <!-- <script>
+        const socket = new WebSocket("ws://127.0.0.1:4000");
 
         socket.onopen = () => {
             console.log("WebSocket connected!");
@@ -53,7 +70,6 @@
                 console.log("WebSocket is not connected");
             }
         }
-    </script>
-
-</body>
+    </script> -->
+  </body>
 </html>
