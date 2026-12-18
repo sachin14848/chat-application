@@ -1,6 +1,7 @@
 const { Server } = require("socket.io");
 const socketAuth = require("./middleware");
 const chatHandler = require("./handlers/chat");
+const personalChatHandler = require("./handlers/personal-chat");
 
 module.exports = (server) => {
   const io = new Server(server, {
@@ -12,6 +13,9 @@ module.exports = (server) => {
   });
   socketAuth(io);
 
-  io.on("connection", (socket) => chatHandler(socket, io));
+  io.on("connection", (socket) => {
+    chatHandler(socket, io);
+    personalChatHandler(socket, io);
+  });
   return io;
 };
