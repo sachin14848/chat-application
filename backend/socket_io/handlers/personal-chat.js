@@ -1,9 +1,12 @@
 module.exports = (socket, io) => {
   const username = socket.user.name;
-  socket.on("join_room", (roomName) => {
+  console.log(username)
+  socket.on("join-room", (roomName) => {
+    console.log("Room name",roomName)
     socket.join(roomName);
   });
   socket.on("new-message", ({ message, roomName }) => {
-    io.emit("new-message", { username, message });
+    console.log("message", message, "Room Name", roomName)
+    io.to(roomName).emit("new-message", { username, message });
   });
 };

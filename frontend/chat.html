@@ -49,7 +49,7 @@
                     <span class="input-group-text bg-light border-end-0">
                         <i class="bi bi-search"></i>
                     </span>
-                    <input type="search" id="searchInput" class="form-control bg-light border-start-0"
+                    <input type="search" id="searchInput" onblur="handleSearch(event)" class="form-control bg-light border-start-0"
                            placeholder="Search conversations..." autocomplete="off">
                 </div>
             </div>
@@ -109,9 +109,9 @@
                 <form id="messageForm" class="d-flex align-items-center gap-2">
                     <input type="text" id="messageInput"
                            class="form-control form-control-lg rounded-pill"
-                           placeholder="Type your message..." autocomplete="off" maxlength="500" disabled>
+                           placeholder="Type your message..." autocomplete="off" maxlength="500">
                     <button type="submit" id="sendButton" class="btn btn-primary rounded-circle"
-                            style="width:48px;height:48px;flex:0 0 48px" disabled aria-label="Send message">
+                            style="width:48px;height:48px;flex:0 0 48px" aria-label="Send message">
                         <i class="bi bi-send-fill"></i>
                     </button>
                 </form>
@@ -123,6 +123,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.socket.io/4.8.4/socket.io.min.js"></script>
 <script src="./js/chat.js"></script>
 </body>
 </html>
