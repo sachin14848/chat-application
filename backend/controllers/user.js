@@ -1,7 +1,7 @@
 const UserModel = require("../models/user-model");
 const { sendError, sendSuccess } = require("../utils/response");
 const { compare, getHash } = require("../utils/bcrypt");
-const { generateToken, verifyToken } = require("../utils/jwt");
+const { generateToken } = require("../utils/jwt");
 const { Op } = require("sequelize");
 const db = require("../utils/db-connection");
 
@@ -41,10 +41,10 @@ const createUser = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await UserModel.findOne(
-      { attributes: ["id", "password", "name"] },
-      { where: { email } },
-    );
+    const user = await UserModel.findOne({
+      attributes: ["id", "password", "name"],
+      where: { email },
+    });
     if (!user) {
       return sendError(res, { message: "User not found with email" }, 404);
     }
@@ -57,7 +57,11 @@ const login = async (req, res) => {
       name: user.name,
     };
     const token = generateToken(payload);
-    return sendSuccess(res, { token }, "Login Successful!");
+    return sendSuccess(
+      res,
+      { token, name: user.name, id: user.id },
+      "Login Successful!",
+    );
   } catch (error) {
     return sendError(res, { message: error.message });
   }
@@ -69,10 +73,24 @@ const getAllUser = (req, res) => {};
 
 const getUserByEmailId = (req, res) => {};
 
+const getEmail = async (req, res) => {
+  try {
+    const user = req.user;
+    const email = await UserModel.findByPk(user.id, { attributes: ["email"] });
+    if (!email) {
+      return sendError(res, { message: "User not found!" }, 404);
+    }
+    sendSuccess(res, email);
+  } catch (error) {
+    return sendError(res, { message: error.message });
+  }
+};
+
 module.exports = {
   createUser,
   updateUser,
   getAllUser,
   getUserByEmailId,
   login,
+  getEmail,
 };

@@ -5,6 +5,7 @@ const db = require("./utils/db-connection");
 const loginRouter = require("./routers/login");
 const signupRouter = require("./routers/signup");
 const chatRouter = require("./routers/chat-router");
+const userRouter = require("./routers/user-router");
 require("dotenv").config();
 require("./models/associations");
 const { createServer } = require("node:http");
@@ -24,6 +25,7 @@ socketIo(server);
 app.use("/api/sign-up", signupRouter);
 app.use("/api/login", loginRouter);
 app.use("/api/chat", chatRouter);
+app.use("/api/user", userRouter);
 
 
 db.sync({ force: false, alter: false })

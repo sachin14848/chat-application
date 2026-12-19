@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:4000/api/chat";
+const API_URL = "http://localhost:4000/api";
 
 const token = localStorage.getItem("chat-token");
 
@@ -36,22 +36,63 @@ const sendButton = document.getElementById("sendButton");
 const searchInput = document.getElementById("searchInput");
 
 // 4. RENDER MESSAGES
-function renderMessages({ message, username }) {
-    console.log(message)
-  if (!message.length) {
-    messagesContainer.innerHTML = `
-            <div class="text-center text-muted mt-5">
-                <i class="bi bi-chat-square-text fs-1"></i>
-                <p>No messages yet. Say hello!</p>
-            </div>
-        `;
-    return;
-  }
-  const li = document.createElement("li");
-  li.textContent = `name: ${username}, ${message}`;
-  messagesContainer.appendChild(li);
+// Logged-in user
+const currentUser = {
+  id: localStorage.getItem("id"),
+  username: localStorage.getItem("username"),
+};
 
+function renderMessages({ message, username, senderId, createdAt }) {
+  if (!message || !message.trim()) return;
+
+  // Remove empty state
+  const emptyState = messagesContainer.querySelector(".empty-state");
+
+  if (emptyState) {
+    emptyState.remove();
+  }
+
+  // Identify sender
+  const isOwnMessage = Number(senderId) === Number(currentUser.id);
+
+  const messageRow = document.createElement("div");
+
+  messageRow.className = `message-row ${isOwnMessage ? "sent" : "received"}`;
+
+  const time = createdAt
+    ? new Date(createdAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+  messageRow.innerHTML = `
+        <div class="message-username">
+            ${isOwnMessage ? "You" : escapeHTML(username)}
+        </div>
+
+        <div class="message-bubble">
+            ${escapeHTML(message)}
+        </div>
+
+        <div class="message-time">
+            ${time}
+        </div>
+    `;
+
+  messagesContainer.appendChild(messageRow);
+
+  // Auto scroll
   messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function escapeHTML(value) {
+  const div = document.createElement("div");
+  div.textContent = String(value ?? "");
+  return div.innerHTML;
 }
 
 const socket = io("http://localhost:4000", {
@@ -60,21 +101,33 @@ const socket = io("http://localhost:4000", {
   },
 });
 
-function handleSearch(event) {
+async function handleSearch(event) {
   event.preventDefault();
 
-  const email = event.target.value;
-  if (!email.trim()) return;
-  socket.emit("join-room", email);
-  window.roomName = email;
+  try {
+    const email = event.target.value;
+    if (!email.trim()) return;
+    const res = await api.get("/user/email");
+    const myEmail = res.data.data.email;
+    if (!myEmail) {
+      alert("User not login!!");
+      return;
+    }
+    const roomName = [myEmail, email].sort().join("-");
+    socket.emit("join-room", roomName);
+    window.roomName = roomName;
 
-  alert("i join a room " + email);
+    alert("i join a room " + roomName);
+  } catch (error) {
+    alert(error?.response?.data.message || error.message || "Network Error");
+  }
 }
 
 // 9. LOGOUT
 document.getElementById("logoutButton").addEventListener("click", () => {
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
+  localStorage.removeItem("chat-token");
+  localStorage.removeItem("id");
+  localStorage.removeItem("username");
 
   window.location.href = "./login.html";
 });
