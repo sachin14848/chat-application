@@ -46,47 +46,55 @@ function renderMessages({ message, username, senderId, createdAt }) {
   if (!message || !message.trim()) return;
 
   // Remove empty state
-  const emptyState = messagesContainer.querySelector(".empty-state");
+  const emptyState = messagesContainer.querySelector(".chat-empty");
 
   if (emptyState) {
     emptyState.remove();
   }
 
-  // Identify sender
+  // Identify sender using ID
   const isOwnMessage = Number(senderId) === Number(currentUser.id);
 
+  // Create message row
   const messageRow = document.createElement("div");
 
   messageRow.className = `message-row ${isOwnMessage ? "sent" : "received"}`;
 
-  const time = createdAt
-    ? new Date(createdAt).toLocaleTimeString([], {
+  // Username
+  const messageUsername = document.createElement("div");
+  messageUsername.className = "message-username";
+  messageUsername.textContent = isOwnMessage
+    ? "You"
+    : username || "Unknown User";
+
+  // Message bubble
+  const messageBubble = document.createElement("div");
+  messageBubble.className = "message-bubble";
+  messageBubble.textContent = message;
+
+  // Message time
+  const messageTime = document.createElement("div");
+  messageTime.className = "message-time";
+
+  const date = createdAt ? new Date(createdAt) : new Date();
+
+  messageTime.textContent = !isNaN(date.getTime())
+    ? date.toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
       })
-    : new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+    : "";
 
-  messageRow.innerHTML = `
-        <div class="message-username">
-            ${isOwnMessage ? "You" : escapeHTML(username)}
-        </div>
-
-        <div class="message-bubble">
-            ${escapeHTML(message)}
-        </div>
-
-        <div class="message-time">
-            ${time}
-        </div>
-    `;
+  // Append elements
+  messageRow.append(messageUsername, messageBubble, messageTime);
 
   messagesContainer.appendChild(messageRow);
 
   // Auto scroll
-  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  messagesContainer.scrollTo({
+    top: messagesContainer.scrollHeight,
+    behavior: "smooth",
+  });
 }
 
 function escapeHTML(value) {
@@ -107,17 +115,17 @@ async function handleSearch(event) {
   try {
     const email = event.target.value;
     if (!email.trim()) return;
-    const res = await api.get("/user/email");
-    const myEmail = res.data.data.email;
-    if (!myEmail) {
-      alert("User not login!!");
-      return;
-    }
-    const roomName = [myEmail, email].sort().join("-");
-    socket.emit("join-room", roomName);
-    window.roomName = roomName;
+    // const res = await api.get("/user/email");
+    // const myEmail = res.data.data.email;
+    // if (!myEmail) {
+    //   alert("User not login!!");
+    //   return;
+    // }
+    // const roomName = [myEmail, email].sort().join("-");
+    socket.emit("join-room", email);
+    window.roomName = email;
 
-    alert("i join a room " + roomName);
+    alert("i join a room " + email);
   } catch (error) {
     alert(error?.response?.data.message || error.message || "Network Error");
   }
@@ -140,5 +148,6 @@ sendButton.addEventListener("click", (event) => {
   event.preventDefault();
   const msg = messageInput.value;
   socket.emit("new-message", { message: msg, roomName: window.roomName });
+  messageInput.value = ''
   messageInput.focus();
 });
