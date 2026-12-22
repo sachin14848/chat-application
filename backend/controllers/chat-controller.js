@@ -1,6 +1,11 @@
-const { Op } = require("sequelize");
+const { Op, Sequelize, literal, col } = require("sequelize");
 const User = require("../models/user-model");
 const ChatRoom = require("../models/chat-room-model");
+const { sendError, sendSuccess } = require("../utils/response");
+const db = require("../utils/db-connection");
+const Room = require("../models/room-model");
+const { randomUUID } = require("crypto");
+const { UserModel } = require("../models/associations");
 
 const sendMessage = async (req, res) => {
   try {
@@ -53,45 +58,31 @@ const sendMessage = async (req, res) => {
 
 const getMessages = async (req, res) => {
   try {
-    const senderId = req.user.id;
-    const { receiverId } = req.params;
+    const { roomName } = req.params;
+    if (!roomName) {
+      return sendError(res, { message: "room name require." }, 400);
+    }
 
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
     const offset = (page - 1) * limit;
 
-    const receiver = await User.findByPk(receiverId);
-
-    if (!receiver) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found.",
-      });
-    }
-
     const { count, rows } = await ChatRoom.findAndCountAll({
+      attributes: [
+        "senderId",
+        "receiverId",
+        [Sequelize.col("receiver.name"), "username"],
+        "message",
+        "createdAt",
+      ],
       where: {
-        [Op.or]: [
-          {
-            senderId,
-            receiverId,
-          },
-          {
-            senderId: receiverId,
-            receiverId: senderId,
-          },
-        ],
+        roomName,
       },
       include: [
         {
           model: User,
-          as: "sender",
-          attributes: ["id", "name"],
-        },
-        {
-          model: User,
           as: "receiver",
-          attributes: ["id", "name"],
+          attributes: [],
         },
       ],
       order: [["createdAt", "DESC"]],
@@ -116,7 +107,7 @@ const getMessages = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Internal server error.",
+      message: error.message || "Internal server error.",
     });
   }
 };
@@ -125,57 +116,62 @@ const getConversations = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const messages = await ChatRoom.findAll({
-      where: {
-        [Op.or]: [{ senderId: userId }, { receiverId: userId }],
+    const conversations = await Room.findAll({
+      attributes: ["id", "roomName", [col("receiver.name"), "name"]],
+      include: {
+        model: User,
+        as: "receiver",
+        attributes: [],
       },
-      include: [
-        {
-          model: User,
-          as: "sender",
-          attributes: ["id", "name"],
-        },
-        {
-          model: User,
-          as: "receiver",
-          attributes: ["id", "name"],
-        },
-      ],
-      order: [["createdAt", "DESC"]],
-      limit: 500,
+      raw: true,
     });
-
-    // Keep only the latest message per conversation partner
-    const conversationMap = new Map();
-
-    messages.forEach((msg) => {
-      const partner =
-        Number(msg.senderId) === Number(userId) ? msg.receiver : msg.sender;
-
-      if (!partner) return;
-
-      const partnerId = Number(partner.id);
-
-      if (!conversationMap.has(partnerId)) {
-        conversationMap.set(partnerId, {
-          user: partner,
-          lastMessage: msg,
-          lastMessageTime: msg.createdAt,
-        });
-      }
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: "Conversations fetched successfully.",
-      data: Array.from(conversationMap.values()),
-    });
+    sendSuccess(res, conversations);
   } catch (error) {
-    console.error("Get Conversations Error:", error);
+    console.error(error);
+    sendError(res, { message: error.message || "Internal Server Error" });
+  }
+};
 
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error.",
+const createRoom = async (req, res) => {
+  const transaction = await db.transaction();
+  try {
+    const senderId = req.user.id;
+    const { receiverEmail } = req.body;
+
+    if (!receiverEmail) {
+      return sendError(res, { message: "Receiver email is required." }, 400);
+    }
+    const receiver = await User.findOne({
+      attributes: ["id"],
+      where: { email: receiverEmail },
+      transaction,
+    });
+    if (!receiver) {
+      return sendError(res, { message: "Receiver not found." }, 404);
+    }
+
+    if (Number(senderId) === receiver.id) {
+      return sendError(
+        res,
+        { message: "You cannot send a message to yourself." },
+        400,
+      );
+    }
+
+    if (!receiver) {
+      return sendError(res, { message: "Receiver not found." }, 404);
+    }
+    const roomName = randomUUID();
+    const room = await Room.create(
+      { receiverId: receiver.id, senderId, roomName },
+      { transaction },
+    );
+    transaction.commit();
+    return sendSuccess(res, { room }, "Room Created!!!", 201);
+  } catch (error) {
+    transaction.rollback();
+    return sendError(res, {
+      message: error?.message || "Internal Server Error",
     });
   }
 };
@@ -183,5 +179,6 @@ const getConversations = async (req, res) => {
 module.exports = {
   sendMessage,
   getMessages,
-  getConversations
+  getConversations,
+  createRoom,
 };

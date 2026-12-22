@@ -6,6 +6,8 @@ const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
 
 const CURRENT_USER_ID = Number(loggedInUser.id);
 
+document.addEventListener("DOMContentLoaded", () => loadUsers());
+
 let conversations = [];
 let selectedUser = null;
 
@@ -34,6 +36,138 @@ const messageForm = document.getElementById("messageForm");
 const messageInput = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
 const searchInput = document.getElementById("searchInput");
+const typingIndicator = document.getElementById("typingIndicator");
+
+const loadUsers = async () => {
+  try {
+    const response = await api.get("/chat/conversations");
+
+    conversations = response?.data?.data || [];
+
+    renderUsers();
+  } catch (error) {
+    console.error(
+      "Users:",
+      error.response?.data?.message || error.message || error,
+    );
+
+    conversationsList.innerHTML = `
+            <div class="text-center text-danger p-4">
+                <i class="bi bi-exclamation-circle fs-4"></i>
+                <p class="mt-2 mb-0">Failed to load users.</p>
+                <button class="btn btn-sm btn-outline-primary mt-2"
+                    onclick="loadUsers()">
+                    Retry
+                </button>
+            </div>
+        `;
+  }
+};
+
+const renderUsers = () => {
+  conversationsList.innerHTML = "";
+
+  if (!conversations.length) {
+    conversationsList.innerHTML = `
+            <div class="text-center text-muted p-4">
+                <i class="bi bi-chat-dots fs-2"></i>
+                <p class="mt-2">No users found.</p>
+            </div>
+        `;
+    return;
+  }
+
+  conversations.forEach((user) => {
+    const li = document.createElement("div");
+
+    li.className = `conversation-item ${
+      selectedUser?.id === user.id ? "active" : ""
+    }`;
+
+    const initials = user.name
+      .split(" ")
+      .map((name) => name.charAt(0))
+      .slice(0, 2)
+      .join("");
+
+    li.innerHTML = `
+            <div class="user-avatar">
+                ${initials}
+            </div>
+
+            <div class="conversation-info">
+                <div class="conversation-name">
+                    ${escapeHTML(user.name)}
+                </div>
+
+                <div class="conversation-last-message">
+                    User ID: ${user.id}
+                </div>
+            </div>
+
+            <div class="conversation-meta">
+                <i class="bi bi-chevron-right"></i>
+            </div>
+        `;
+
+    li.addEventListener("click", () => {
+      selectUser(user);
+    });
+
+    conversationsList.appendChild(li);
+  });
+};
+
+const selectUser = async (user) => {
+  if (selectedUser?.id === user.id) return;
+  selectedUser = user;
+
+  //   renderUsers();
+  let roomName = user.roomName;
+
+  socket.emit("join-room", roomName);
+  window.roomName = roomName;
+
+  loadMessages(roomName);
+};
+
+let currentMessageRequest = 0;
+
+const loadMessages = async (roomName) => {
+  const requestId = ++currentMessageRequest;
+
+  messagesContainer.innerHTML = `
+        <div class="text-center text-muted p-3">
+            Loading messages...
+        </div>
+    `;
+
+  try {
+    const response = await api.get(`/chat/${roomName}/messages`);
+
+    // Ignore outdated API responses
+    if (requestId !== currentMessageRequest) return;
+
+    const messages = response?.data?.data || [];
+
+    messagesContainer.innerHTML = "";
+
+    if (!messages.length) {
+      messagesContainer.innerHTML = `
+                <div class="text-center text-muted p-4">
+                    No messages yet.
+                </div>
+            `;
+      return;
+    }
+
+    messages.forEach(renderMessages);
+  } catch (error) {
+    if (requestId !== currentMessageRequest) return;
+
+    console.error("Messages:", error.response?.data?.message || error.message);
+  }
+};
 
 // 4. RENDER MESSAGES
 // Logged-in user
@@ -87,7 +221,6 @@ function renderMessages({ message, username, senderId, createdAt }) {
 
   // Append elements
   messageRow.append(messageUsername, messageBubble, messageTime);
-
   messagesContainer.appendChild(messageRow);
 
   // Auto scroll
@@ -111,23 +244,27 @@ const socket = io("http://localhost:4000", {
 
 async function handleSearch(event) {
   event.preventDefault();
-
+  // alert(message)
   try {
-    const email = event.target.value;
-    if (!email.trim()) return;
-    // const res = await api.get("/user/email");
-    // const myEmail = res.data.data.email;
-    // if (!myEmail) {
-    //   alert("User not login!!");
+    // if (selectedUser === null) {
+    //   alert("user not selected");
     //   return;
     // }
-    // const roomName = [myEmail, email].sort().join("-");
-    socket.emit("join-room", email);
-    window.roomName = email;
+    const email = event.target.value;
+    if (!email.trim()) {
+      alert("enter email");
+      return;
+    }
+    await api.post("/chat/room", {
+      receiverEmail: email,
+    });
 
-    alert("i join a room " + email);
+    alert("Room is created!!" + email);
   } catch (error) {
-    alert(error?.response?.data.message || error.message || "Network Error");
+    console.log(error.response?.data?.error.message);
+    alert(
+      error.response?.data?.error.message || error.message || "Network Error",
+    );
   }
 }
 
@@ -147,7 +284,55 @@ socket.on("new-message", (data) => {
 sendButton.addEventListener("click", (event) => {
   event.preventDefault();
   const msg = messageInput.value;
+  if (!msg || !window.roomName) return;
   socket.emit("new-message", { message: msg, roomName: window.roomName });
-  messageInput.value = ''
+  messageInput.value = "";
   messageInput.focus();
 });
+var isTyping = false;
+
+socket.on("user-typing", ({ username, roomName }) => {
+  if (roomName !== window.roomName) return;
+
+  typingIndicator.textContent = `${username} is typing...`;
+  typingIndicator.style.display = "block";
+});
+
+socket.on("user-stop-typing", ({ roomName }) => {
+  if (roomName !== window.roomName) return;
+
+  typingIndicator.style.display = "none";
+});
+
+
+messageInput.addEventListener("input", () => {
+  if (!window.roomName) return;
+
+  // Broadcast typing-start only once
+  if (!isTyping) {
+    isTyping = true;
+
+    socket.emit("typing-start", {
+      roomName: window.roomName,
+      username: currentUser.username,
+    });
+  }
+
+  clearTimeout(typingTimeout);
+
+  // Stop typing after 1.5 seconds of inactivity
+  typingTimeout = setTimeout(() => {
+    stopTyping();
+  }, 500);
+});
+
+function stopTyping() {
+  if (!isTyping || !window.roomName) return;
+
+  isTyping = false;
+
+  socket.emit("typing-stop", {
+    roomName: window.roomName,
+    username: currentUser.username,
+  });
+}

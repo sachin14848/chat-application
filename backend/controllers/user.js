@@ -69,7 +69,18 @@ const login = async (req, res) => {
 
 const updateUser = (req, res) => {};
 
-const getAllUser = (req, res) => {};
+const getAllUser = async (req, res) => {
+  try {
+    const user = req.user;
+    const users = await UserModel.findAll({
+      attributes: ["id", "name", "email"],
+      where: { id: { [Op.ne]: user.id } },
+    });
+    return sendSuccess(res, users);
+  } catch (error) {
+    return sendError(res, { message: error.message });
+  }
+};
 
 const getUserByEmailId = (req, res) => {};
 

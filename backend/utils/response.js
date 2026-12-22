@@ -13,7 +13,7 @@ const sendError = (
 ) => {
   return res.status(statusCode).json({
     error,
-    success: true,
+    success: false,
   });
 };
 

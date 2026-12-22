@@ -1,32 +1,68 @@
+const UserModel = require("./user-model");
+const ChatRoom = require("./chat-room-model");
+const Room = require("./room-model");
 
-const UserModel = require('./user-model');
-const ChatRoom = require('./chat-room-model');
+// ================= CHAT ROOM ASSOCIATIONS =================
 
-// User sends multiple messages
+// User sends multiple chat messages
 UserModel.hasMany(ChatRoom, {
-    foreignKey: 'senderId',
-    as: 'sentMessages',
+  foreignKey: "senderId",
+  as: "sentMessages",
 });
 
-// User receives multiple messages
 UserModel.hasMany(ChatRoom, {
-    foreignKey: 'receiverId',
-    as: 'receivedMessages',
+  foreignKey: "receiverId",
+  as: "receivedMessages",
 });
 
-// Message belongs to sender
 ChatRoom.belongsTo(UserModel, {
-    foreignKey: 'senderId',
-    as: 'sender',
+  foreignKey: "senderId",
+  as: "sender",
 });
 
-// Message belongs to receiver
 ChatRoom.belongsTo(UserModel, {
-    foreignKey: 'receiverId',
-    as: 'receiver',
+  foreignKey: "receiverId",
+  as: "receiver",
+});
+
+// ================= ROOM ASSOCIATIONS =================
+
+UserModel.hasMany(Room, {
+  foreignKey: "senderId",
+  as: "sentRoomMessages",
+});
+
+UserModel.hasMany(Room, {
+  foreignKey: "receiverId",
+  as: "receivedRoomMessages",
+});
+
+Room.belongsTo(UserModel, {
+  foreignKey: "senderId",
+  as: "sender",
+});
+
+Room.belongsTo(UserModel, {
+  foreignKey: "receiverId",
+  as: "receiver",
+});
+
+// Room - ChatRoom associations
+
+Room.hasMany(ChatRoom, {
+  foreignKey: "roomName",
+  sourceKey: "roomName",
+  as: "messages",
+});
+
+ChatRoom.belongsTo(Room, {
+  foreignKey: "roomName",
+  targetKey: "roomName",
+  as: "room",
 });
 
 module.exports = {
-    UserModel,
-    ChatRoom,
+  UserModel,
+  ChatRoom,
+  Room,
 };
