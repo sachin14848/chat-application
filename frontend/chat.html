@@ -13,6 +13,10 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
       rel="stylesheet"
     />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
     <link rel="stylesheet" href="./css/index.css" />
     <style></style>
   </head>
@@ -160,6 +164,25 @@
 
           <footer class="bg-white border-top p-3">
             <form id="messageForm" class="d-flex align-items-center gap-2">
+              <!-- Media upload button -->
+              <input
+                type="file"
+                id="mediaInput"
+                accept="image/*,video/*,.pdf,.doc,.docx"
+                hidden
+              />
+
+              <button
+                type="button"
+                id="mediaButton"
+                class="btn btn-light rounded-circle border"
+                style="width: 48px; height: 48px; flex: 0 0 48px"
+                aria-label="Attach media"
+                title="Attach media"
+              >
+                <i class="bi bi-paperclip fs-5"></i>
+              </button>
+
               <input
                 type="text"
                 id="messageInput"

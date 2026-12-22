@@ -71,8 +71,13 @@ const getMessages = async (req, res) => {
       attributes: [
         "senderId",
         "receiverId",
-        [Sequelize.col("receiver.name"), "username"],
+        [Sequelize.col("sender.name"), "username"],
         "message",
+        "url",
+        "mimetype",
+        "key",
+        "size",
+        "originalName",
         "createdAt",
       ],
       where: {
@@ -81,7 +86,7 @@ const getMessages = async (req, res) => {
       include: [
         {
           model: User,
-          as: "receiver",
+          as: "sender",
           attributes: [],
         },
       ],

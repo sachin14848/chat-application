@@ -3,7 +3,7 @@ const User = require("../models/user-model");
 
 const getUserByEmail = async (roomName) => {
   try {
-    return await Room.findOne({ attributes: ["receiverId"], where: { roomName } });
+    return await Room.findOne({ attributes: ["receiverId", "senderId"], where: { roomName } });
   } catch (error) {
     throw error;
   }

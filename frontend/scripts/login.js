@@ -9,7 +9,11 @@ async function handleLogin(event) {
     localStorage.setItem("chat-token", res.data.data.token);
     localStorage.setItem("id", res.data.data.id);
     localStorage.setItem("username", res.data.data.name);
+    window.location.href = './chat.html'
+    alert("User Login Success!!!");
   } catch (error) {
-    alert(error.data.data.message || error.message || "Error Login");
+    alert(
+      error.response?.data?.error.message || error.message || "Error Login",
+    );
   }
 }

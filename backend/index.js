@@ -6,10 +6,10 @@ const loginRouter = require("./routers/login");
 const signupRouter = require("./routers/signup");
 const chatRouter = require("./routers/chat-router");
 const userRouter = require("./routers/user-router");
+const uploadRouter = require('./routers/upload-media-router');
 require("dotenv").config();
 require("./models/associations");
 const { createServer } = require("node:http");
-const { verifyToken } = require("./utils/jwt");
 const socketIo = require('./socket_io')
 
 const port = process.env.PORT || 4000;
@@ -21,11 +21,11 @@ app.use(cors());
 const server = createServer(app);
 socketIo(server);
 
-// app.use('/api', (req, res, next)=> next());
 app.use("/api/sign-up", signupRouter);
 app.use("/api/login", loginRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api/user", userRouter);
+app.use("/api/upload", uploadRouter);
 
 
 db.sync({ force: false, alter: false })

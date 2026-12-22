@@ -41,6 +41,7 @@ const typingIndicator = document.getElementById("typingIndicator");
 const loadUsers = async () => {
   try {
     const response = await api.get("/chat/conversations");
+    console.log("current User: ", currentUser);
 
     conversations = response?.data?.data || [];
 
@@ -176,8 +177,17 @@ const currentUser = {
   username: localStorage.getItem("username"),
 };
 
-function renderMessages({ message, username, senderId, createdAt }) {
-  if (!message || !message.trim()) return;
+function renderMessages({
+  message,
+  username,
+  senderId,
+  createdAt,
+  url,
+  mimetype,
+  originalName,
+}) {
+  // Allow text-only, media-only, or both
+  if (!message?.trim() && !url) return;
 
   // Remove empty state
   const emptyState = messagesContainer.querySelector(".chat-empty");
@@ -186,16 +196,16 @@ function renderMessages({ message, username, senderId, createdAt }) {
     emptyState.remove();
   }
 
-  // Identify sender using ID
   const isOwnMessage = Number(senderId) === Number(currentUser.id);
 
-  // Create message row
+  // Message row
   const messageRow = document.createElement("div");
 
   messageRow.className = `message-row ${isOwnMessage ? "sent" : "received"}`;
 
   // Username
   const messageUsername = document.createElement("div");
+
   messageUsername.className = "message-username";
   messageUsername.textContent = isOwnMessage
     ? "You"
@@ -204,10 +214,86 @@ function renderMessages({ message, username, senderId, createdAt }) {
   // Message bubble
   const messageBubble = document.createElement("div");
   messageBubble.className = "message-bubble";
-  messageBubble.textContent = message;
+
+  // Text message
+  if (message?.trim()) {
+    const messageText = document.createElement("div");
+    messageText.className = "message-text";
+    messageText.textContent = message;
+
+    messageBubble.appendChild(messageText);
+  }
+
+  // Media attachment
+  if (url && mimetype) {
+    alert(url)
+    const mediaContainer = document.createElement("div");
+    mediaContainer.className = "message-media mt-2";
+
+    // Image
+    if (mimetype.startsWith("image/")) {
+      const img = document.createElement("img");
+
+      img.src = url;
+      img.alt = originalName || "Shared image";
+      img.className = "chat-image img-fluid rounded";
+      img.loading = "lazy";
+      alert("image")
+      mediaContainer.appendChild(img);
+    }
+
+    // Video
+    else if (mimetype.startsWith("video/")) {
+      const video = document.createElement("video");
+
+      video.src = url;
+      video.controls = true;
+      video.preload = "metadata";
+      video.className = "chat-video rounded";
+
+      mediaContainer.appendChild(video);
+    }
+
+    // PDF
+    else if (mimetype === "application/pdf") {
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "chat-file-link";
+
+      link.innerHTML = `
+        <i class="bi bi-file-earmark-pdf text-danger fs-4"></i>
+        <span>${escapeHTML(originalName || "View PDF")}</span>
+      `;
+
+      mediaContainer.appendChild(link);
+    }
+
+    // Other documents
+    else {
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "chat-file-link";
+
+      link.innerHTML = `
+        <i class="bi bi-file-earmark-text fs-4"></i>
+        <span>${escapeHTML(originalName || "Download file")}</span>
+      `;
+
+      mediaContainer.appendChild(link);
+    }
+
+    messageBubble.appendChild(mediaContainer);
+  }
 
   // Message time
   const messageTime = document.createElement("div");
+
   messageTime.className = "message-time";
 
   const date = createdAt ? new Date(createdAt) : new Date();
@@ -219,8 +305,8 @@ function renderMessages({ message, username, senderId, createdAt }) {
       })
     : "";
 
-  // Append elements
   messageRow.append(messageUsername, messageBubble, messageTime);
+
   messagesContainer.appendChild(messageRow);
 
   // Auto scroll
@@ -289,6 +375,7 @@ sendButton.addEventListener("click", (event) => {
   messageInput.value = "";
   messageInput.focus();
 });
+
 var isTyping = false;
 
 socket.on("user-typing", ({ username, roomName }) => {
@@ -303,7 +390,6 @@ socket.on("user-stop-typing", ({ roomName }) => {
 
   typingIndicator.style.display = "none";
 });
-
 
 messageInput.addEventListener("input", () => {
   if (!window.roomName) return;
@@ -336,3 +422,62 @@ function stopTyping() {
     username: currentUser.username,
   });
 }
+
+const mediaButton = document.getElementById("mediaButton");
+const mediaInput = document.getElementById("mediaInput");
+const messageError = document.getElementById("messageError");
+
+mediaButton.addEventListener("click", () => {
+  mediaInput.click();
+});
+
+mediaInput.addEventListener("change", async () => {
+  const file = mediaInput.files[0];
+
+  if (!file) return;
+
+  if (!window.roomName) {
+    messageError.textContent = "Please select a conversation first.";
+    mediaInput.value = "";
+    return;
+  }
+
+  try {
+    messageError.textContent = "Uploading media...";
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const token = localStorage.getItem("token");
+
+    const response = await fetch("http://localhost:4000/api/upload", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Upload failed");
+    }
+
+    const attachment = result.data;
+
+    // Send uploaded media information through Socket.IO
+    socket.emit("new-message", {
+      message: null,
+      roomName: window.roomName,
+      attachment,
+    });
+
+    messageError.textContent = "";
+  } catch (error) {
+    console.error("Media upload error:", error);
+    messageError.textContent = error.message;
+  } finally {
+    mediaInput.value = "";
+  }
+});

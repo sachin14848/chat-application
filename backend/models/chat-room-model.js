@@ -21,7 +21,27 @@ const ChatRoom = db.define("ChatRoom", {
   },
   message: {
     type: DataTypes.STRING(500),
-    allowNull: false,
+    allowNull: true,
+  },
+  url: {
+    type: DataTypes.STRING(500),
+    allowNull: true,
+  },
+  mimetype: {
+    type: DataTypes.STRING(500),
+    allowNull: true,
+  },
+  originalName: {
+    type: DataTypes.STRING(500),
+    allowNull: true,
+  },
+  key: {
+    type: DataTypes.STRING(500),
+    allowNull: true,
+  },
+  size: {
+    type: DataTypes.STRING(500),
+    allowNull: true,
   },
 });
 
