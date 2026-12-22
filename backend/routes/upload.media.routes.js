@@ -1,5 +1,5 @@
 const express = require("express");
-const { uploadFile } = require("../controllers/upload-controller");
+const { uploadFile } = require("../controllers/upload.controller");
 const upload = require("../middleware/upload");
 
 const router = express.Router();

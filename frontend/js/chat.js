@@ -226,7 +226,7 @@ function renderMessages({
 
   // Media attachment
   if (url && mimetype) {
-    alert(url)
+    // alert(url);
     const mediaContainer = document.createElement("div");
     mediaContainer.className = "message-media mt-2";
 
@@ -238,7 +238,7 @@ function renderMessages({
       img.alt = originalName || "Shared image";
       img.className = "chat-image img-fluid rounded";
       img.loading = "lazy";
-      alert("image")
+    //   alert("image");
       mediaContainer.appendChild(img);
     }
 
@@ -481,3 +481,59 @@ mediaInput.addEventListener("change", async () => {
     mediaInput.value = "";
   }
 });
+
+let typingTimeout;
+let currentRequest = null;
+const suggestionContainer = document.getElementById("aiSuggestions");
+messageInput.addEventListener("input", () => {
+  clearTimeout(typingTimeout);
+
+  if (currentRequest) {
+    currentRequest.abort();
+  }
+
+  const message = messageInput.value.trim();
+
+  suggestionContainer.innerHTML = "";
+
+  if (message.length < 5) return;
+
+  typingTimeout = setTimeout(async () => {
+    currentRequest = new AbortController();
+
+    try {
+      const response = await api.post("/ai/predictive-typing", { message });
+
+      if (messageInput.value.trim() !== message) return;
+
+      showSuggestions(response.data.data);
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error(error);
+      }
+    }
+  }, 700);
+});
+
+
+function showSuggestions(suggestions) {
+  suggestionContainer.innerHTML = "";
+
+  suggestions.forEach((suggestion) => {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "btn btn-sm btn-outline-primary me-2 mb-2";
+    button.textContent = suggestion;
+
+    button.addEventListener("click", () => {
+      messageInput.value +=
+        (messageInput.value.endsWith(" ") ? "" : " ") + suggestion;
+
+      messageInput.focus();
+      suggestionContainer.innerHTML = "";
+    });
+
+    suggestionContainer.appendChild(button);
+  });
+}

@@ -2,11 +2,12 @@ const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
 const db = require("./utils/db-connection");
-const loginRouter = require("./routers/login");
-const signupRouter = require("./routers/signup");
-const chatRouter = require("./routers/chat-router");
-const userRouter = require("./routers/user-router");
-const uploadRouter = require('./routers/upload-media-router');
+const loginRouter = require("./routes/login.routes");
+const signupRouter = require("./routes/signup.routes");
+const chatRouter = require("./routes/chat.routes");
+const userRouter = require("./routes/user.routes");
+const uploadRouter = require('./routes/upload.media.routes');
+const aiRoutes = require("./routes/ai.routes");
 require("dotenv").config();
 require("./models/associations");
 const { createServer } = require("node:http");
@@ -26,6 +27,7 @@ app.use("/api/login", loginRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api/user", userRouter);
 app.use("/api/upload", uploadRouter);
+app.use("/api/ai", aiRoutes);
 
 
 db.sync({ force: false, alter: false })

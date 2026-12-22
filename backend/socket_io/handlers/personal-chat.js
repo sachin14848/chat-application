@@ -1,5 +1,5 @@
-const { getUserByEmail } = require("../../services/user-service");
-const { createChat } = require("../../services/chat-service");
+const { getUserByEmail } = require("../../services/user.service");
+const { createChat } = require("../../services/chat.service");
 
 module.exports = (socket, io) => {
   const { name, id } = socket.user;
